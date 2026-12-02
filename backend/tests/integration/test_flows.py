@@ -125,3 +125,44 @@ def test_ai_page_check(make_user, db, monkeypatch):
     r = c.post("/api/ai/page-check", json={"url": "https://mine.example/p"})
     assert r.json()["cached"] is True and r.json()["credits_charged"] == 0
     assert c.get("/api/credits/balance").json()["credits"] == 1
+
+
+def test_diagnosis_cache_respects_google_status(make_user, db, monkeypatch):
+    """Regression: a page-check result (no Google status) must not be reused for
+    'Why not indexed?', and a diagnosis must be redone once Google's status changes."""
+    from app.integrations.llm.base import LLMClient
+    from app.modules.ai import page_facts, service
+    from app.modules.submissions.models import Submission
+
+    calls = []
+
+    class FakeLLM(LLMClient):
+        name = "fake"
+
+        def chat(self, messages, **kw):
+            calls.append(1)
+            return '{"summary":"s","issues":[],"next_steps":[]}'
+
+    monkeypatch.setattr(service, "get_llm", lambda: FakeLLM())
+    monkeypatch.setattr(page_facts, "collect", lambda url: {"url": url, "status": 200, "issues": []})
+    c = make_user("d@example.com", credits=10)
+    site = _verified_site(db, c.user_id, "mine.example")
+    url = "https://mine.example/p"
+    sub = Submission(user_id=c.user_id, site_id=site.id, engine="indexnow", status="done", total_urls=1,
+                     urls=[UrlItem(url=url, site_id=site.id, submit_status="submitted",
+                                   index_status="not_indexed", index_detail="Discovered - currently not indexed")])
+    db.add(sub)
+    db.commit()
+    item_id = sub.urls[0].id
+
+    assert c.post("/api/ai/page-check", json={"url": url}).json()["cached"] is False      # LLM call 1
+    r = c.post(f"/api/ai/diagnose/{item_id}").json()
+    assert r["cached"] is False and r["google"]["index_detail"].startswith("Discovered")  # call 2, not the page-check result
+    assert c.post(f"/api/ai/diagnose/{item_id}").json()["cached"] is True                 # same status: reuse
+
+    db.query(UrlItem).filter(UrlItem.id == item_id).update(
+        {"index_status": "indexed", "index_detail": "Submitted and indexed"})
+    db.commit()
+    r = c.post(f"/api/ai/diagnose/{item_id}").json()
+    assert r["cached"] is False and r["google"]["index_detail"] == "Submitted and indexed"  # call 3
+    assert len(calls) == 3

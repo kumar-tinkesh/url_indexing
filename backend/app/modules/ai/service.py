@@ -41,6 +41,12 @@ def _google_context(item: UrlItem | None) -> dict | None:
     }
 
 
+def _same_google_status(cached: dict | None, current: dict) -> bool:
+    if cached is None:
+        return False
+    return all(cached.get(k) == current.get(k) for k in ("index_status", "index_detail"))
+
+
 def _cached(db: Session, user_id: int, url: str) -> PageAudit | None:
     since = datetime.now(UTC) - timedelta(hours=settings.AI_AUDIT_CACHE_HOURS)
     return db.scalar(
@@ -70,9 +76,10 @@ def run_audit(db: Session, user: User, raw_url: str, item: UrlItem | None = None
 
     google = _google_context(item)
     cached = _cached(db, user.id, url)
-    # reuse unless Google's status changed since (then the answer may change too)
-    if cached and (google is None or cached.google is None or
-                   cached.google.get("index_detail") == google.get("index_detail")):
+    # Plain page check: any recent result for this URL will do.
+    # "Why not indexed?": only reuse a result made with the same Google status; a page-check
+    # result (no Google status) or one from before Google's status changed is stale.
+    if cached and (google is None or _same_google_status(cached.google, google)):
         return cached, True
 
     llm = get_llm()

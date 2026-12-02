@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Loader2, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AuditResult from "@/components/ai/AuditResult";
 import StatusPill from "@/components/submissions/StatusPill";
@@ -36,6 +36,13 @@ export default function UrlRow({
   const [error, setError] = useState<string | null>(null);
 
   const canDiagnose = aiAllowed && u.submit_status === "submitted" && u.index_status !== "indexed";
+
+  // Google's status changed (e.g. now indexed): the old diagnosis is stale, drop it.
+  useEffect(() => {
+    setAudit(null);
+    setError(null);
+    setOpen(false);
+  }, [u.index_status, u.index_detail]);
 
   async function diagnose() {
     setOpen(true);
