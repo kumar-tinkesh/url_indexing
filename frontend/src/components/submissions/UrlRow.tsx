@@ -1,12 +1,13 @@
 "use client";
 
-import { ExternalLink, Loader2, Sparkles } from "lucide-react";
+import { ExternalLink, History, Loader2, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import AuditResult from "@/components/ai/AuditResult";
 import StatusPill from "@/components/submissions/StatusPill";
 import ErrorText from "@/components/ui/ErrorText";
-import { aiDiagnose } from "@/lib/api";
+import { aiDiagnose, urlPageHref } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import type { PageAudit, UrlItem } from "@/lib/types";
@@ -72,6 +73,13 @@ export default function UrlRow({
             <span>{u.url}</span>
             <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
           </a>
+          <Link
+            href={urlPageHref(u.url)}
+            className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+          >
+            <History className="h-3 w-3" />
+            Timeline
+          </Link>
         </td>
         <td className="px-4 py-3">
           <StatusPill status={u.submit_status} />

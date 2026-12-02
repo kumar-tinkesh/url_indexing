@@ -14,6 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", ready: true, group: "core" },
   { href: "/submit", label: "Submit URLs", ready: true, group: "core" },
   { href: "/history", label: "History", ready: true, group: "core" },
+  { href: "/activity", label: "Activity", ready: true, group: "core" },
   { href: "/sites", label: "My Sites", ready: true, group: "core" },
   { href: "/ai-check", label: "AI Page Check", ready: true, group: "tools" },
   { href: "/integrations", label: "Search Console", ready: true, group: "tools" },

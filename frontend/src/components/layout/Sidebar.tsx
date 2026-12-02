@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Activity,
   Coins,
   Globe,
   History,
@@ -29,6 +30,7 @@ const ICONS: Record<string, React.ReactNode> = {
   "/dashboard": <LayoutDashboard className="h-4 w-4" />,
   "/submit": <Send className="h-4 w-4" />,
   "/history": <History className="h-4 w-4" />,
+  "/activity": <Activity className="h-4 w-4" />,
   "/sites": <Globe className="h-4 w-4" />,
   "/ai-check": <Sparkles className="h-4 w-4" />,
   "/integrations": <Link2 className="h-4 w-4" />,

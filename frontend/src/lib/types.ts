@@ -205,3 +205,95 @@ export type AdminOverview = {
   google_accounts: { email: string; sites: number; used_today: number; limit: number }[];
   recent_signups: { id: number; email: string; created_at: string; email_verified: boolean }[];
 };
+
+// --- activity timeline ---
+
+export type EventLevel = "success" | "info" | "warning" | "error" | "action";
+
+export type ActivityEvent = {
+  id: number;
+  site_id: number | null;
+  url: string | null;
+  url_item_id: number | null;
+  kind: string;
+  level: EventLevel;
+  message: string;
+  ref_url: string | null;
+  ref_label: string | null;
+  data: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type EventPage = { items: ActivityEvent[]; total: number; next_before_id: number | null };
+
+export type UrlSubmission = {
+  url_item_id: number;
+  submission_id: number;
+  engine: EngineName;
+  submit_status: UrlItem["submit_status"];
+  submit_error: string | null;
+  submitted_at: string | null;
+  index_status: UrlItem["index_status"];
+  index_detail: string | null;
+  last_checked_at: string | null;
+  next_check_at: string | null;
+};
+
+export type UrlDetail = {
+  url: string;
+  site_id: number | null;
+  site_domain: string | null;
+  index_status: UrlItem["index_status"];
+  tracked: {
+    lastmod: string | null;
+    first_seen_at: string;
+    last_seen_at: string;
+    in_sitemap: boolean;
+    pending_submit: boolean;
+    last_submitted_at: string | null;
+  } | null;
+  submissions: UrlSubmission[];
+  links: { page: string; gsc_inspect: string; google_search: string; bing_search: string };
+  events: ActivityEvent[];
+};
+
+// --- auto-indexing ---
+
+export type AutoIndex = {
+  enabled: boolean;
+  sitemap_url: string;
+  indexnow: boolean;
+  gsc_sitemap: boolean;
+  skip_existing: boolean;
+  hook_url: string | null;
+  sync_every_hours: number;
+  last_synced_at: string | null;
+  last_sync_error: string | null;
+  last_sync_found: number | null;
+  last_sync_new: number | null;
+  tracked: number;
+  in_sitemap: number;
+  pending: number;
+  submitted: number;
+  indexnow_ready: boolean;
+  google_ready: boolean;
+};
+
+export type AutoIndexIn = {
+  enabled: boolean;
+  sitemap_url: string | null;
+  indexnow: boolean;
+  gsc_sitemap: boolean;
+  skip_existing: boolean;
+};
+
+export type TrackedUrl = {
+  url: string;
+  lastmod: string | null;
+  first_seen_at: string;
+  in_sitemap: boolean;
+  pending_submit: boolean;
+  last_submitted_at: string | null;
+  index_status: UrlItem["index_status"];
+  index_detail: string | null;
+};

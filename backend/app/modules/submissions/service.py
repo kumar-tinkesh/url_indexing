@@ -136,6 +136,28 @@ def fail_whole_submission(db: Session, sub: Submission, error: str) -> None:
     db.commit()
 
 
+def _log_submit(db: Session, sub: Submission, item: UrlItem, site: Site | None, r: SubmitResult) -> None:
+    """Timeline event for one URL's submit result, with a link to verify it."""
+    from app.modules.activity import service as activity
+    from app.modules.activity.models import EventKind, EventLevel
+
+    engine = get_engine(sub.engine)
+    if sub.engine == "indexnow":
+        ref, label = activity.bing_search_link(item.url), "Check on Bing"
+    else:
+        ref = activity.gsc_inspect_link(site.google_property if site else None, item.url)
+        label = "Search Console"
+    if r.ok:
+        level, msg = EventLevel.SUCCESS, f"Sent to {engine.label}"
+    else:
+        level, msg = EventLevel.ERROR, f"{engine.label}: {r.error or 'failed'} (credit refunded)"
+    activity.add_event(
+        db, user_id=sub.user_id, site_id=item.site_id, url=item.url, url_item_id=item.id,
+        kind=EventKind.SUBMITTED, level=level, message=msg, ref_url=ref, ref_label=label,
+        data={"engine": sub.engine, "submission_id": sub.id, "ok": r.ok, "error": r.error},
+    )
+
+
 def _finalize(sub: Submission) -> None:
     sub.submitted_count = sum(u.submit_status == SubmitStatus.SUBMITTED for u in sub.urls)
     sub.failed_count = sum(u.submit_status == SubmitStatus.FAILED for u in sub.urls)
@@ -203,6 +225,7 @@ def _process(db: Session, submission_id: int) -> None:
                 item.submit_status = SubmitStatus.FAILED
                 item.submit_error = r.error
                 failed += 1
+            _log_submit(db, sub, item, site, r)
         if failed:
             _refund(db, sub, failed, f"Refund: {failed} URL(s) failed")
         _finalize(sub)

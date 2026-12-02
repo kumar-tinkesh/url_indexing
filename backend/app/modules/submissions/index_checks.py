@@ -118,6 +118,46 @@ def record_result(item: UrlItem, result: CheckResult, source: str) -> None:
         item.next_check_at = next_check_time(item, now)
 
 
+SOURCE_LABELS = {"gsc": "Search Console", "gsc_oauth": "Search Console", "serper": "Google search"}
+
+
+def _log_check(db: Session, item: UrlItem, result: CheckResult, source: str) -> None:
+    """Timeline event for one index check (+ a "Request indexing" nudge after the last miss)."""
+    from app.modules.activity import service as activity
+    from app.modules.activity.models import EventKind, EventLevel
+
+    if result.indexed is None:
+        return  # checker error; retried later, nothing to show yet
+    site = item.site
+    prop = site.google_property if site else None
+    via = SOURCE_LABELS.get(source, source or "checker")
+    detail = f" ({result.detail})" if result.detail else ""
+    if result.indexed:
+        level, msg = EventLevel.SUCCESS, f"Indexed on Google{detail}, checked via {via}"
+        ref, label = activity.google_search_link(item.url), "See on Google"
+    else:
+        level, msg = EventLevel.WARNING, f"Not indexed on Google yet{detail}, checked via {via}"
+        ref, label = activity.gsc_inspect_link(prop, item.url), "Inspect in Search Console"
+    user_id = item.submission.user_id
+    activity.add_event(
+        db, user_id=user_id, site_id=item.site_id, url=item.url, url_item_id=item.id,
+        kind=EventKind.INDEX_CHECK, level=level, message=msg, ref_url=ref, ref_label=label,
+        data={
+            "source": source, "indexed": result.indexed, "detail": result.detail,
+            "check": item.check_count, "of": len(check_days()),
+            "last_crawl_at": result.last_crawl_at.isoformat() if result.last_crawl_at else None,
+        },
+    )
+    if not result.indexed and item.next_check_at is None:
+        activity.add_event(
+            db, user_id=user_id, site_id=item.site_id, url=item.url, url_item_id=item.id,
+            kind=EventKind.REQUEST_INDEXING, level=EventLevel.ACTION,
+            message="Still not indexed after all checks. Run “Why not indexed?” and click "
+            "“Request indexing” in Search Console",
+            ref_url=activity.gsc_inspect_link(prop, item.url), ref_label="Request indexing",
+        )
+
+
 def refresh_indexed_count(db: Session, submission_id: int) -> None:
     db.execute(
         update(Submission)
@@ -161,6 +201,7 @@ def run_due_checks(
             continue
         result, source = check_item(item, pick(item.site))
         record_result(item, result, source)
+        _log_check(db, item, result, source)
         touched.add(item.submission_id)
         db.commit()
     for sid in touched:

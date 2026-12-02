@@ -56,3 +56,27 @@ def requeue_stuck_submissions() -> int:
     if ids:
         log.warning("Re-queued stuck submissions: %s", ids)
     return len(ids)
+
+
+@celery_app.task
+def sync_site_sitemap(site_id: int, trigger: str = "schedule") -> dict | None:
+    """Read one site's sitemap and auto-submit new / changed URLs."""
+    from app.modules.autoindex import service as autoindex_service
+
+    with SessionLocal() as db:
+        summary = autoindex_service.sync_site(db, site_id, trigger)
+    return summary.__dict__ if summary else None
+
+
+@celery_app.task
+def sync_due_sitemaps() -> int:
+    """Every 15 min: queue a sitemap sync for each auto-index site that is due."""
+    from app.modules.autoindex import service as autoindex_service
+
+    with SessionLocal() as db:
+        ids = autoindex_service.due_site_ids(db)
+    for sid in ids:
+        sync_site_sitemap.delay(sid, "schedule")
+    if ids:
+        log.info("Queued sitemap sync for %d site(s)", len(ids))
+    return len(ids)

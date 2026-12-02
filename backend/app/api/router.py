@@ -5,10 +5,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.modules.activity.router import router as activity_router
 from app.modules.admin.router import router as admin_router
 from app.modules.ai.router import router as ai_router
 from app.modules.apikeys.router import router as apikeys_router
 from app.modules.auth.router import router as auth_router
+from app.modules.autoindex.router import router as autoindex_router
 from app.modules.credits.router import router as credits_router
 from app.modules.gsc.router import router as gsc_router
 from app.modules.sites.router import router as sites_router
@@ -25,6 +27,8 @@ MODULE_ROUTERS = [
     admin_router,
     ai_router,
     gsc_router,
+    autoindex_router,
+    activity_router,
 ]
 
 api_router = APIRouter(prefix="/api")

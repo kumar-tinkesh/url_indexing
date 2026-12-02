@@ -1,16 +1,19 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { History, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import ActivityFeed from "@/components/activity/ActivityFeed";
+import AutoIndexCard from "@/components/sites/AutoIndexCard";
 import GoogleSetup from "@/components/sites/GoogleSetup";
 import IndexNowSetup from "@/components/sites/IndexNowSetup";
 import SitemapsCard from "@/components/sites/SitemapsCard";
 import StatusBadge from "@/components/sites/StatusBadge";
+import TrackedUrlsCard from "@/components/sites/TrackedUrlsCard";
 import Button from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import ErrorText from "@/components/ui/ErrorText";
 import PageHeader from "@/components/ui/PageHeader";
 import { deleteSite, getGscStatus, getSite, verifySite } from "@/lib/api";
@@ -25,6 +28,8 @@ export default function SiteDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [gscConnected, setGscConnected] = useState(false);
+  const [syncCount, setSyncCount] = useState(0);
+  const onSynced = useCallback(() => setSyncCount((n) => n + 1), []);
 
   useEffect(() => {
     getGscStatus()
@@ -70,6 +75,27 @@ export default function SiteDetailPage() {
         <GoogleSetup site={site} onVerify={async () => setSite(await verifySite(siteId, "google"))} />
         <IndexNowSetup site={site} onVerify={async () => setSite(await verifySite(siteId, "indexnow"))} />
         {(site.google_verified || gscConnected) && <SitemapsCard site={site} />}
+        <AutoIndexCard site={site} onChange={onSynced} />
+        <TrackedUrlsCard siteId={site.id} reloadKey={syncCount} />
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <History className="h-4.5 w-4.5 text-indigo-600" />
+              <CardTitle>Activity</CardTitle>
+            </div>
+            <CardDescription>
+              Everything that happened on {site.domain}: sitemap reads, submissions, index checks.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActivityFeed
+              key={syncCount}
+              siteId={site.id}
+              limit={15}
+              empty="No activity yet. Turn on auto-indexing or submit URLs to see updates here."
+            />
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="border-rose-200/80">

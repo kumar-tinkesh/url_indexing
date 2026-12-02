@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     FRONTEND_URL: str = "http://localhost:3001"  # used in email links and OAuth redirects
+    # Public address of this API, used in deploy-webhook URLs shown to users.
+    PUBLIC_API_URL: str = "http://localhost:8001"
 
     # Session cookie (httpOnly). Set COOKIE_SECURE=true when served over HTTPS.
     SESSION_COOKIE_NAME: str = "uix_session"
@@ -73,6 +75,14 @@ class Settings(BaseSettings):
     AZURE_OPENAI_API_VERSION: str = "2025-01-01-preview"
     AZURE_OPENAI_DEPLOYMENT: str = ""
     LLM_TIMEOUT_SECONDS: int = 60
+
+    # Auto-indexing: read each site's sitemap on a schedule, submit new / changed URLs.
+    AUTO_INDEX_SYNC_HOURS: int = 6  # how often a site's sitemap is re-read
+    AUTO_INDEX_MAX_PER_SYNC: int = 100  # URLs submitted per sync; the rest wait for the next one
+    AUTO_INDEX_MAX_SITEMAP_BYTES: int = 10_000_000
+    AUTO_INDEX_MAX_CHILD_SITEMAPS: int = 20  # for sitemap index files
+    AUTO_INDEX_MAX_URLS: int = 50_000  # per site
+    AUTO_INDEX_SYNC_COOLDOWN_SECONDS: int = 60  # "Sync now" / deploy webhook
 
     CREDIT_COST_AI_AUDIT: int = 1
     AI_AUDIT_CACHE_HOURS: int = 6  # same URL re-checked within this window -> cached, free

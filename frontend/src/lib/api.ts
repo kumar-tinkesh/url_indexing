@@ -9,10 +9,14 @@ import type {
   AdminOverview,
   AuditLog,
   AuthResponse,
+  AutoIndex,
+  AutoIndexIn,
   CreditAction,
   CreditTxn,
   EngineInfo,
   EngineName,
+  EventLevel,
+  EventPage,
   GscProperty,
   GscStatus,
   IndexCheckStatus,
@@ -27,6 +31,8 @@ import type {
   Submission,
   SubmissionCreated,
   SubmissionDetail,
+  TrackedUrl,
+  UrlDetail,
   User,
 } from "@/lib/types";
 
@@ -138,6 +144,31 @@ export const verifySite = (id: number, engine: "google" | "indexnow") =>
 export const listSitemaps = (siteId: number) => apiFetch<Sitemap[]>(`/sites/${siteId}/sitemaps`);
 export const submitSitemap = (siteId: number, url: string) =>
   post<Sitemap[]>(`/sites/${siteId}/sitemaps`, { url });
+
+// --- auto-indexing (sitemap sync) ---
+export const getAutoIndex = (siteId: number) => apiFetch<AutoIndex>(`/sites/${siteId}/autoindex`);
+export const saveAutoIndex = (siteId: number, body: AutoIndexIn) =>
+  apiFetch<AutoIndex>(`/sites/${siteId}/autoindex`, { method: "PUT", body: JSON.stringify(body) });
+export const syncAutoIndex = (siteId: number) =>
+  post<{ queued: boolean; message: string }>(`/sites/${siteId}/autoindex/sync`, {});
+export const rotateSyncHook = (siteId: number) => post<AutoIndex>(`/sites/${siteId}/autoindex/rotate-hook`, {});
+export const listTrackedUrls = (siteId: number, limit = 50, offset = 0) =>
+  apiFetch<Page<TrackedUrl>>(`/sites/${siteId}/tracked-urls?limit=${limit}&offset=${offset}`);
+
+// --- activity timeline ---
+export const listActivity = (
+  opts: { siteId?: number; siteOnly?: boolean; level?: EventLevel; beforeId?: number; limit?: number } = {},
+) => {
+  const params = new URLSearchParams({ limit: String(opts.limit ?? 30) });
+  if (opts.siteId) params.set("site_id", String(opts.siteId));
+  if (opts.siteOnly) params.set("site_only", "true");
+  if (opts.level) params.set("level", opts.level);
+  if (opts.beforeId) params.set("before_id", String(opts.beforeId));
+  return apiFetch<EventPage>(`/activity?${params}`);
+};
+export const getUrlDetail = (url: string) =>
+  apiFetch<UrlDetail>(`/activity/url?url=${encodeURIComponent(url)}`);
+export const urlPageHref = (url: string) => `/url?u=${encodeURIComponent(url)}`;
 
 // --- admin: google pool ---
 export const adminServiceAccounts = () => apiFetch<ServiceAccountInfo[]>("/admin/service-accounts");

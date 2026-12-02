@@ -33,3 +33,17 @@ class Site(TimestampMixin, Base):
     indexnow_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     indexnow_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     indexnow_error: Mapped[str | None] = mapped_column(Text)
+
+    # --- Auto-indexing from the sitemap (modules/autoindex) ---
+    sitemap_url: Mapped[str | None] = mapped_column(Text)
+    auto_index_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    auto_indexnow: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    auto_gsc_sitemap: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # First sync only records what's already in the sitemap, without submitting it.
+    auto_skip_existing: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Secret in the deploy-webhook URL (Netlify / Vercel / GitHub call it after a deploy).
+    sync_hook_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    last_sync_error: Mapped[str | None] = mapped_column(Text)
+    last_sync_found: Mapped[int | None] = mapped_column()  # URLs in the sitemap
+    last_sync_new: Mapped[int | None] = mapped_column()  # new or changed URLs

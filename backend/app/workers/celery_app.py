@@ -22,5 +22,6 @@ celery_app.conf.update(
     beat_schedule={
         "index-checks": {"task": "app.workers.tasks.run_index_checks", "schedule": 300.0},
         "requeue-stuck": {"task": "app.workers.tasks.requeue_stuck_submissions", "schedule": 600.0},
+        "auto-index-sync": {"task": "app.workers.tasks.sync_due_sitemaps", "schedule": 900.0},
     },
 )
